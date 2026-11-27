@@ -1,0 +1,27 @@
+{
+  "comment": "v0 pose datagrams (UTF-8 JSON, no newline). q is x,y,z,w. See docs/PROTOCOL.md section 2.1.",
+  "valid": [
+    {"name": "example", "datagram": "{\"t\":\"pose\",\"sid\":\"6f1c\",\"seq\":4512,\"ts\":98765.4402,\"p\":[0.12,1.43,-0.30],\"q\":[0.0,0.38,0.0,0.92],\"trk\":\"normal\"}",
+     "expect": {"sid": "6f1c", "seq": 4512, "ts": 98765.4402, "p": [0.12, 1.43, -0.30], "q": [0.0, 0.38, 0.0, 0.92], "trk": "normal"}},
+    {"name": "identity_not_synced", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":0,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}",
+     "expect": {"sid": "s", "seq": 0, "ts": 0.0, "p": [0.0, 0.0, 0.0], "q": [0.0, 0.0, 0.0, 1.0], "trk": "normal"}},
+    {"name": "limited_tracking", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":7,\"ts\":1.5,\"p\":[1,2,3],\"q\":[0,0,0,1],\"trk\":\"limited\"}",
+     "expect": {"sid": "s", "seq": 7, "ts": 1.5, "p": [1.0, 2.0, 3.0], "q": [0.0, 0.0, 0.0, 1.0], "trk": "limited"}},
+    {"name": "not_available_extra_field", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":8,\"ts\":1.5,\"p\":[1,2,3],\"q\":[0,0,0,1],\"trk\":\"notAvailable\",\"extra\":1}",
+     "expect": {"sid": "s", "seq": 8, "ts": 1.5, "p": [1.0, 2.0, 3.0], "q": [0.0, 0.0, 0.0, 1.0], "trk": "notAvailable"}}
+  ],
+  "invalid": [
+    {"name": "not_json", "datagram": "pose"},
+    {"name": "wrong_type", "datagram": "{\"t\":\"hello\",\"v\":0,\"sid\":\"s\"}"},
+    {"name": "missing_sid", "datagram": "{\"t\":\"pose\",\"seq\":1,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "negative_seq", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":-1,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "float_seq", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1.5,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "p_two_values", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "q_three_values", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,1],\"trk\":\"normal\"}"},
+    {"name": "q_zero", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,0],\"trk\":\"normal\"}"},
+    {"name": "p_string", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[\"0\",0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "p_bool", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[true,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"},
+    {"name": "bad_trk", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[0,0,0],\"q\":[0,0,0,1],\"trk\":\"great\"}"},
+    {"name": "infinity", "datagram": "{\"t\":\"pose\",\"sid\":\"s\",\"seq\":1,\"ts\":0,\"p\":[Infinity,0,0],\"q\":[0,0,0,1],\"trk\":\"normal\"}"}
+  ]
+}

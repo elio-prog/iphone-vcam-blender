@@ -1,0 +1,10 @@
+// Shared build settings for the VCam app (committed).
+// Personal signing settings go in Config/Local.xcconfig (not committed), e.g.:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   PRODUCT_BUNDLE_IDENTIFIER = com.yourname.iphonevcam
+
+PRODUCT_BUNDLE_IDENTIFIER = com.example.iphonevcam
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

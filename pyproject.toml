@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["blender_addon", "tools"]
+# tests/blender/* needs bpy/mathutils: run it with Blender --background instead.
+norecursedirs = ["blender", "golden"]

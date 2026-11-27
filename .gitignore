@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+.DS_Store
+*.blend1
+ios/*.xcodeproj/
+ios/build/
+xcuserdata/
+ios/Config/Local.xcconfig
+ios/VCamCore/.build/
+ios/VCamCore/.swiftpm/
+ios/build-sim/

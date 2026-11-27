@@ -1,0 +1,12 @@
+iPhone VCam for Blender — Copyright (C) 2026 Eliott Duveau
+
+This repository holds two programs under two licences:
+
+- Blender add-on (blender_addon/, tools/, tests/ Python files):
+  GNU General Public License v3.0 or later — see LICENSES/GPL-3.0-or-later.txt
+  (Blender add-ons use bpy and must be GPL-compatible).
+
+- iPhone app (ios/): MIT License — see LICENSES/MIT.txt
+
+Each source file states its licence in an SPDX-License-Identifier header.
+Bundled third-party code and binaries: see THIRD_PARTY.md.

@@ -1,0 +1,4 @@
+pytest>=8
+numpy>=1.26
+simplejpeg==1.10.1   # JPEG viewfinder encoder (same version as the bundled wheels)
+# Optional, for the H.264 tests: pip install blender_addon/iphone_vcam/wheels/av-*.whl

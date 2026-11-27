@@ -1,0 +1,18 @@
+{
+  "comment": "Video frames: 28-byte little-endian header + payload, as lowercase hex. See docs/PROTOCOL.md section 3.",
+  "valid": [
+    {"name": "jpeg_960x540",
+     "hex": "5646000107000000a011000040420f0000000000c0031c0203000000ffd8ff",
+     "expect": {"codec": 1, "frame_id": 7, "pose_seq": 4512, "render_time_ns": 1000000, "w": 960, "h": 540, "length": 3, "payload_hex": "ffd8ff"}},
+    {"name": "h264_empty_payload",
+     "hex": "56460002ffffffff00000000ffffffffffffffff8007380400000000",
+     "expect": {"codec": 2, "frame_id": 4294967295, "pose_seq": 0, "render_time_ns": 18446744073709551615, "w": 1920, "h": 1080, "length": 0, "payload_hex": ""}}
+  ],
+  "invalid_headers": [
+    {"name": "too_short", "hex": "5646000107"},
+    {"name": "bad_magic", "hex": "5858000107000000a011000040420f0000000000c0031c0203000000"},
+    {"name": "bad_version", "hex": "5646010107000000a011000040420f0000000000c0031c0203000000"},
+    {"name": "bad_codec", "hex": "5646000907000000a011000040420f0000000000c0031c0203000000"},
+    {"name": "payload_too_big", "hex": "5646000107000000a011000040420f0000000000c0031c0201000001"}
+  ]
+}
