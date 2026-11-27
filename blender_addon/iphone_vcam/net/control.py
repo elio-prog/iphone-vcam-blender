@@ -13,6 +13,7 @@ import threading
 import time
 
 from . import protocol as proto
+from . import netinfo
 
 Event = collections.namedtuple("Event", "kind client_id data")  # connected | command | disconnected
 
@@ -181,7 +182,7 @@ class ControlServer:
     def start(self):
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            netinfo.allow_quick_rebind(sock)
             sock.bind((self.host, self.requested_port))
             sock.listen(2)
             sock.settimeout(0.2)

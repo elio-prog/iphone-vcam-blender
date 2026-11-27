@@ -1,17 +1,21 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Minimal usbmuxd client (no bpy): talk to an iPhone over the USB cable.
 
-macOS runs usbmuxd (unix socket /var/run/usbmuxd). A "Connect" request turns the
-socket into a raw TCP stream to a port the iPhone app listens on. Protocol:
+macOS runs usbmuxd (unix socket /var/run/usbmuxd); on Windows Apple's "Apple Mobile
+Device Service" (installed with the Apple Devices app or iTunes) speaks the same
+protocol on TCP 127.0.0.1:27015. A "Connect" request turns the socket into a raw TCP stream to a port the iPhone app listens on. Protocol:
 16-byte header (length, version 1, message type 8 = plist, tag) + XML plist.
 Written from the usbmuxd plist protocol; no code copied.
 """
 
+import os
 import plistlib
 import socket
 import struct
+import sys
 
-SOCKET_PATH = "/var/run/usbmuxd"
+SOCKET_PATH = "/var/run/usbmuxd"           # macOS / Linux
+WINDOWS_ADDRESS = ("127.0.0.1", 27015)      # Windows: Apple Mobile Device Service
 _HEADER = struct.Struct("<IIII")
 _VERSION = 1
 _TYPE_PLIST = 8
@@ -49,18 +53,51 @@ def _receive(sock):
     return plistlib.loads(_recv_exact(sock, length - _HEADER.size))
 
 
+def parse_address(text):
+    """"UNIX:/path" or "/path" -> path; "host:port" -> (host, port) (libimobiledevice's
+    USBMUXD_SOCKET_ADDRESS convention)."""
+    text = text.strip()
+    if text.upper().startswith("UNIX:"):
+        return text[5:]
+    if text.startswith("/"):
+        return text
+    host, _, port = text.rpartition(":")
+    if not host or not port.isdigit():
+        raise ValueError(f"bad usbmuxd address {text!r} (expected host:port or UNIX:/path)")
+    return host, int(port)
+
+
+def default_address(platform=None, environ=None):
+    """Where usbmuxd listens on this OS (overridable with USBMUXD_SOCKET_ADDRESS)."""
+    environ = os.environ if environ is None else environ
+    if environ.get("USBMUXD_SOCKET_ADDRESS"):
+        return parse_address(environ["USBMUXD_SOCKET_ADDRESS"])
+    platform = sys.platform if platform is None else platform
+    return WINDOWS_ADDRESS if platform == "win32" else SOCKET_PATH
+
+
 def _open(path, timeout):
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    """`path`: a unix socket path, a (host, port) tuple, or None for this OS's default."""
+    if path is None:
+        path = default_address()
+    if isinstance(path, (tuple, list)):
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        target, shown = tuple(path), f"{path[0]}:{path[1]}"
+    else:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        target, shown = path, path
     sock.settimeout(timeout)
     try:
-        sock.connect(path)
+        sock.connect(target)
     except OSError as exc:
         sock.close()
-        raise UsbmuxError(f"usbmuxd not reachable at {path}: {exc}") from exc
+        raise UsbmuxError(f"usbmuxd not reachable at {shown}: {exc}") from exc
+    if sock.family == socket.AF_INET:
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     return sock
 
 
-def list_devices(path=SOCKET_PATH, timeout=1.0):
+def list_devices(path=None, timeout=1.0):
     """Devices known to usbmuxd: [{"id", "connection" ("USB" | "Network"), "serial"}]."""
     sock = _open(path, timeout)
     try:
@@ -77,12 +114,12 @@ def list_devices(path=SOCKET_PATH, timeout=1.0):
     return devices
 
 
-def usb_devices(path=SOCKET_PATH, timeout=1.0):
+def usb_devices(path=None, timeout=1.0):
     """Only devices plugged with a cable (usbmuxd also lists Wi-Fi paired ones)."""
     return [d for d in list_devices(path, timeout) if d["connection"] == "USB"]
 
 
-def connect(device_id, port, path=SOCKET_PATH, timeout=2.0):
+def connect(device_id, port, path=None, timeout=2.0):
     """Raw stream socket to `port` on the device. Raises UsbmuxError (code 3 = nobody listens)."""
     sock = _open(path, timeout)
     try:

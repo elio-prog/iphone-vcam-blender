@@ -56,6 +56,33 @@ import av  # noqa: E402
 W, H = 320, 180
 
 
+@pytest.fixture(params=["default", "libx264"])
+def names(request):
+    """This OS's first choice (VideoToolbox on a Mac) and the software fallback used
+    on any Windows PC without a usable GPU encoder."""
+    if request.param == "default":
+        return None
+    if request.param not in av.codecs_available:
+        pytest.skip(f"{request.param} not in this FFmpeg build")
+    return [request.param]
+
+
+def test_candidates_per_platform():
+    everything = {"h264_videotoolbox", "h264_nvenc", "h264_amf", "h264_qsv", "libx264"}
+    assert h264.candidates("darwin", everything) == ["h264_videotoolbox", "libx264"]
+    assert h264.candidates("win32", everything) == ["h264_nvenc", "h264_amf", "h264_qsv", "libx264"]
+    assert h264.candidates("win32", {"libx264"}) == ["libx264"]
+    assert h264.candidates("linux", everything) == ["libx264"]
+
+
+def test_falls_back_when_an_encoder_does_not_open():
+    enc = h264.H264Encoder(W, H, names=["h264_does_not_exist", "libx264"])
+    assert enc.name == "libx264" and not enc.hardware
+    assert "h264_does_not_exist" in enc.failures
+    with pytest.raises(h264.EncoderUnavailable):
+        h264.H264Encoder(W, H, names=["h264_does_not_exist"])
+
+
 def _pattern(i):
     img = np.zeros((H, W, 4), np.uint8)
     img[..., 3] = 255
@@ -74,8 +101,8 @@ def _decode_all(units):
     return frames
 
 
-def test_encoder_first_picture_is_a_keyframe_and_comes_out_immediately():
-    enc = h264.H264Encoder(W, H, fps=30, quality=70)
+def test_encoder_first_picture_is_a_keyframe_and_comes_out_immediately(names):
+    enc = h264.H264Encoder(W, H, fps=30, quality=70, names=names)
     units, key = enc.encode(_pattern(0))
     assert key and units
     assert proto.is_keyframe(units[-1])
@@ -83,8 +110,8 @@ def test_encoder_first_picture_is_a_keyframe_and_comes_out_immediately():
     assert {proto.NAL_SPS, proto.NAL_PPS} <= {proto.nal_type(n) for n in nals}
 
 
-def test_encoder_low_latency_and_decodable_colors():
-    enc = h264.H264Encoder(W, H, fps=30, quality=70)
+def test_encoder_low_latency_and_decodable_colors(names):
+    enc = h264.H264Encoder(W, H, fps=30, quality=70, names=names)
     sent = []
     for i in range(20):
         units, _ = enc.encode(_pattern(i))
@@ -101,8 +128,8 @@ def test_encoder_low_latency_and_decodable_colors():
         assert max(np.delete(px, channel)) < 30, (x, px)
 
 
-def test_forced_keyframe_and_odd_sizes():
-    enc = h264.H264Encoder(W + 1, H + 1, fps=30, quality=50)
+def test_forced_keyframe_and_odd_sizes(names):
+    enc = h264.H264Encoder(W + 1, H + 1, fps=30, quality=50, names=names)
     assert (enc.w, enc.h) == (W, H)
     enc.encode(np.zeros((H + 1, W + 1, 4), np.uint8))
     _, key = enc.encode(np.zeros((H + 1, W + 1, 4), np.uint8))
@@ -115,8 +142,8 @@ def test_bitrate_grows_with_quality():
     assert h264.bitrate_for(960, 540, 30, 90) > h264.bitrate_for(960, 540, 30, 40) > 0
 
 
-def test_keyframe_once_per_second_whatever_the_nudges():
-    enc = h264.H264Encoder(W, H, fps=30, quality=50)
+def test_keyframe_once_per_second_whatever_the_nudges(names):
+    enc = h264.H264Encoder(W, H, fps=30, quality=50, names=names)
     keys = []
     for i in range(45):
         _, key = enc.encode(_pattern(i))

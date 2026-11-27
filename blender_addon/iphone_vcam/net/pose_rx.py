@@ -8,6 +8,7 @@ import threading
 import time
 
 from . import protocol as proto
+from . import netinfo
 from .slot import LatestSlot
 
 
@@ -42,7 +43,8 @@ class PoseReceiver:
     def start(self):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            netinfo.allow_quick_rebind(sock)
+            netinfo.ignore_udp_resets(sock)
             sock.bind((self.host, self.requested_port))
             sock.settimeout(0.2)
         except OSError:
@@ -96,6 +98,8 @@ class PoseReceiver:
             try:
                 data, addr = sock.recvfrom(4096)
             except socket.timeout:
+                continue
+            except ConnectionResetError:   # Windows ICMP echo of an old datagram: keep going
                 continue
             except OSError:
                 break

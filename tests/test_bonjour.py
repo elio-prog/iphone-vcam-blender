@@ -48,7 +48,30 @@ def test_missing_dns_sd_is_reported_not_raised():
     started = adv.start()
     if started:  # PATH has dns-sd but the path given does not exist -> Popen fails
         pytest.fail("should not start with a missing binary")
-    assert "Bonjour off" in adv.error or "dns-sd not found" in adv.error
+    assert "Bonjour" in adv.error and "QR code" in adv.error
+
+
+def test_find_dns_sd_per_platform():
+    on_path = {"dns-sd": "/usr/bin/dns-sd"}.get
+    assert bonjour.find_dns_sd("darwin", which=on_path) == "/usr/bin/dns-sd"
+    # Windows: Apple's Bonjour install location first, else PATH, else nothing
+    win = bonjour.WINDOWS_DNS_SD[0]
+    assert bonjour.find_dns_sd("win32", which=lambda n: None, exists=lambda p: p == win) == win
+    assert bonjour.find_dns_sd("win32", which=lambda n: None, exists=lambda p: False) is None
+
+
+def test_windows_falls_back_when_the_system_api_is_missing(monkeypatch):
+    """On a Mac (no dnsapi.dll) the Windows path must fail softly and try dns-sd."""
+    monkeypatch.setattr(bonjour, "find_dns_sd", lambda platform=None: None)
+    adv = bonjour.BonjourAdvertiser(port=1, ip="1.2.3.4", platform="win32")
+    assert adv.start() is False and not adv.running
+    assert "QR code" in adv.error
+
+
+def test_windows_service_names():
+    svc = bonjour.WindowsDnsService("Blender – PC", 9100, "192.168.1.5", bonjour.txt_record("192.168.1.5", 9100))
+    assert svc.instance_name == "Blender – PC._iphvcam._tcp.local"
+    assert svc.host_name.endswith(".local") and svc.port == 9100
 
 
 PROBE = __import__("pathlib").Path(__file__).resolve().parents[1] / "ios/VCamCore/.build/debug/vcam-probe"

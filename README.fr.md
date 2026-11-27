@@ -8,6 +8,26 @@ Utiliser un iPhone comme caméra virtuelle dans Blender : l'iPhone envoie sa pos
 > État : **MVP + v1 complète** — tracking ARKit, retour vidéo, prises, contrôles de tournage,
 > connexion **par câble** (sans Wi‑Fi, sans saccades), vidéo **H.264** (~10× plus légère),
 > connexion Wi‑Fi **sans taper d'IP** (Bonjour / QR) et poses **binaires** (48 octets).
+> Fonctionne sur **macOS** (Apple Silicon) et **Windows 10/11** (x64, pas encore testé sur un vrai PC).
+
+> **Projet « vibe codé ».** Il a été construit en discutant avec un assistant de code IA
+> ([Claude Code](https://claude.com/claude-code)) : un artiste a décrit le résultat voulu et a testé
+> chaque étape sur un vrai iPhone et dans Blender ; l'assistant a écrit le code, les tests et la doc.
+> Environ 350 tests automatiques le couvrent et il a servi en vrai sur Mac, mais lis le code avant
+> de lui confier quelque chose d'important, et attends-toi à des angles vifs, surtout sous Windows.
+
+## Windows
+
+- **Add-on** : prendre `iphone_vcam-<version>-windows_x64.zip` dans les **Releases**.
+- **Vidéo H.264** : encodeur de la carte graphique (NVIDIA, AMD ou Intel), sinon le processeur
+  (x264). Le panneau indique lequel, par ex. `H264 (NVIDIA)`.
+- **Câble USB** : installer l'app **Appareils Apple** (Microsoft Store) ou **iTunes**.
+- **Bonjour** : intégré à Windows 10 (1809+) ; sinon scanner le QR code.
+- **Pare-feu** : au premier **Start**, Windows demande d'autoriser Blender : cocher **Réseaux privés**.
+- **App iPhone sans Mac** : prendre `VCam-<version>-unsigned.ipa` dans les **Releases** et
+  l'installer avec [Sideloadly](https://sideloadly.io) et un Apple ID gratuit (à refaire tous les
+  7 jours). Activer ensuite le **Mode développeur** sur l'iPhone et faire confiance au profil dans
+  **Réglages › Général › VPN et gestion de l'appareil**.
 
 ## Contenu
 
@@ -22,14 +42,15 @@ Utiliser un iPhone comme caméra virtuelle dans Blender : l'iPhone envoie sa pos
 
 ## Installer l'add-on dans Blender
 
-1. Télécharger le zip depuis la page **Releases** du dépôt GitHub, ou le construire :
+1. Télécharger le zip de ton système depuis la page **Releases** du dépôt GitHub
+   (`…-macos_arm64.zip` ou `…-windows_x64.zip`), ou les construire :
 
    ```bash
-   "/Applications/Blender.app/Contents/MacOS/Blender" --command extension build --source-dir blender_addon/iphone_vcam --output-dir dist
+   "/Applications/Blender.app/Contents/MacOS/Blender" --command extension build --split-platforms --source-dir blender_addon/iphone_vcam --output-dir dist
    ```
 
 2. Dans Blender : **Edit › Preferences › Get Extensions**, menu **⌄** en haut à droite,
-   **Install from Disk…**, choisir `dist/iphone_vcam-1.3.0.zip`.
+   **Install from Disk…**, choisir le zip.
 3. Dans la vue 3D, touche **N** → onglet **iPhone VCam** → **Start**.
 4. La première fois, macOS demande d'autoriser Blender à **accepter les connexions
    entrantes** (et parfois l'accès au **réseau local**) : réponds **Autoriser**.

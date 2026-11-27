@@ -7,6 +7,8 @@ Network work happens in net/ threads, which never import bpy.
 """
 
 import collections
+import os
+import tempfile
 import time
 import traceback
 
@@ -35,8 +37,8 @@ REDRAW_PERIOD = 0.25      # panel refresh
 LENS_RANGE = (1.0, 5000.0)
 STREAM_LIMITS = {"w": (64, 1920), "h": (64, 1080), "fps": (1, 60), "quality": (10, 95)}
 DEFAULT_STREAM = {"w": 960, "h": 540, "fps": 30.0, "quality": 70}
-GLITCH_PATH = "/tmp/iphone_vcam_glitch.json"
-DIAG_PATH = "/tmp/iphone_vcam_diagnostic.json"
+GLITCH_PATH = os.path.join(tempfile.gettempdir(), "iphone_vcam_glitch.json")
+DIAG_PATH = os.path.join(tempfile.gettempdir(), "iphone_vcam_diagnostic.json")
 POSE_STALE_AFTER = 1.0   # s without poses -> tracking shown as notAvailable
 
 

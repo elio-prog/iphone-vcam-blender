@@ -30,7 +30,9 @@ def wait_until(pred, timeout=3.0):
 
 @pytest.fixture
 def sock_path():
-    d = tempfile.mkdtemp(prefix="vcam", dir="/tmp")  # unix socket paths must stay short
+    if not hasattr(socket, "AF_UNIX"):
+        pytest.skip("unix sockets: macOS / Linux only (Windows uses the TCP tests)")
+    d = tempfile.mkdtemp(prefix="vcam", dir="/tmp" if os.path.isdir("/tmp") else None)  # unix socket paths must stay short
     yield os.path.join(d, "mux.sock")
 
 
@@ -143,7 +145,41 @@ def test_missing_usbmuxd_raises():
         usbmux.list_devices("/tmp/does-not-exist.sock")
 
 
-def test_bridge_end_to_end(sock_path):
+@pytest.fixture(params=["unix", "tcp"])
+def mux_address(request):
+    """macOS-style unix socket, or Windows-style TCP port (Apple Mobile Device Service)."""
+    return request.getfixturevalue("sock_path") if request.param == "unix" else ("127.0.0.1", 0)
+
+
+def test_default_address_per_platform():
+    assert usbmux.default_address("darwin", {}) == "/var/run/usbmuxd"
+    assert usbmux.default_address("win32", {}) == ("127.0.0.1", 27015)
+    assert usbmux.default_address("win32", {"USBMUXD_SOCKET_ADDRESS": "10.0.0.2:5000"}) == ("10.0.0.2", 5000)
+    assert usbmux.default_address("darwin", {"USBMUXD_SOCKET_ADDRESS": "UNIX:/tmp/m"}) == "/tmp/m"
+    with pytest.raises(ValueError):
+        usbmux.parse_address("nonsense")
+
+
+def test_tcp_usbmuxd_like_windows():
+    echo = socket.create_server(("127.0.0.1", 0))
+    port = echo.getsockname()[1]
+    threading.Thread(target=lambda: (lambda c: (c.sendall(c.recv(100).upper()), c.close()))(echo.accept()[0]),
+                     daemon=True).start()
+    mux = FakeUsbmuxd(("127.0.0.1", 0), {9200: port}).start()
+    try:
+        assert usbmux.usb_devices(mux.path)[0]["id"] == 7
+        s = usbmux.connect(7, 9200, mux.path)
+        s.sendall(b"win")
+        assert s.recv(100) == b"WIN"
+        s.close()
+    finally:
+        mux.stop()
+        echo.close()
+    with pytest.raises(usbmux.UsbmuxError):
+        usbmux.list_devices(("127.0.0.1", 1))
+
+
+def test_bridge_end_to_end(mux_address):
     rx = PoseReceiver(host="127.0.0.1", port=0)
     rx.start()
     video = VideoServer(host="127.0.0.1", port=0, encoder=lambda img, q: b"JPEG")
@@ -151,10 +187,10 @@ def test_bridge_end_to_end(sock_path):
     ctl = ControlServer(host="127.0.0.1", port=0, pose_port=rx.port, video_port=video.port)
     ctl.start()
     phone = FakePhoneUsb()
-    mux = FakeUsbmuxd(sock_path, {proto.PHONE_CONTROL_PORT: phone.ports["control"],
-                                  proto.PHONE_POSE_PORT: phone.ports["pose"],
-                                  proto.PHONE_VIDEO_PORT: phone.ports["video"]}).start()
-    bridge = UsbBridge(ctl.port, rx.port, video.port, socket_path=sock_path, poll=0.1)
+    mux = FakeUsbmuxd(mux_address, {proto.PHONE_CONTROL_PORT: phone.ports["control"],
+                                    proto.PHONE_POSE_PORT: phone.ports["pose"],
+                                    proto.PHONE_VIDEO_PORT: phone.ports["video"]}).start()
+    bridge = UsbBridge(ctl.port, rx.port, video.port, socket_path=mux.path, poll=0.1)
     bridge.start()
     try:
         wait_until(lambda: bridge.connected and len(phone.conns) == 3)

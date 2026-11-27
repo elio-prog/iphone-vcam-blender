@@ -200,7 +200,8 @@ Each frame = fixed 28-byte header + `len` bytes of payload.
 - Payload = one or more **access units** (one coded picture each), each prefixed by
   its length as **u32 little-endian**, then the Annex B bytes (start codes
   `00 00 01` / `00 00 00 01`). `w`/`h` in the header are the coded size (even).
-- Encoder (Mac): VideoToolbox through PyAV (`h264_videotoolbox`), High profile,
+- Encoder (add-on side, through PyAV), first one that opens: macOS `h264_videotoolbox`, then `libx264`;
+  Windows `h264_nvenc`, `h264_amf`, `h264_qsv`, then `libx264` (all low latency, no B-frames). High profile,
   **no B-frames**, BT.709 limited range tagged in the stream, a keyframe (IDR with
   SPS + PPS in front) every second, and on demand: new viewer, codec switch,
   size/fps/quality change, resync.
@@ -219,7 +220,7 @@ Each frame = fixed 28-byte header + `len` bytes of payload.
 ## 3b. USB transport (v1)
 
 Same messages, different plumbing. Over the cable the Mac connects to the phone
-through usbmuxd (unix socket `/var/run/usbmuxd`, plist protocol: `ListDevices`,
+through usbmuxd (macOS unix socket `/var/run/usbmuxd`; Windows Apple Mobile Device Service on TCP `127.0.0.1:27015`; plist protocol: `ListDevices`,
 `Connect` with the port in network byte order). The app listens **on loopback
 only** (where usbmuxd delivers), so these ports are unreachable from the Wi-Fi:
 
@@ -254,8 +255,8 @@ Keep the sample with the **smallest RTT** among the last 20 pings. Re-sync every
 The phone finds Blender without typing an IP, in this order: USB cable (section 3b),
 Bonjour, QR code, manual address. (Compatible addition, `v` unchanged.)
 
-- **Bonjour**: while started, the add-on registers `_iphvcam._tcp` (macOS `dns-sd -R`,
-  name `Blender – <Mac name>`) on the control port with TXT `v=<protocol version>`,
+- **Bonjour**: while started, the add-on registers `_iphvcam._tcp` (macOS `dns-sd -R`; Windows 10 1809+ `DnsServiceRegister`, else Bonjour's `dns-sd.exe`,
+  name `Blender – <computer name>`) on the control port with TXT `v=<protocol version>`,
   `ip=<Mac LAN IPv4>`, `port=<control port>`. The phone browses (`NWBrowser`, Info.plist
   `NSBonjourServices`), ignores entries without `ip`/`port`, with `ip=127.0.0.1` or
   another `v`, and connects to `ip:port` directly (pose/video ports come in `welcome`).

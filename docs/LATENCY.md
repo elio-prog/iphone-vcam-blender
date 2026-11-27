@@ -112,3 +112,15 @@ Poses 60/s received and applied in both cases, Blender loop 75–78 Hz.
 The HUD shows **Vidéo** (fps) and **Latence** (median of the last 30 frames,
 motion-to-photon minus display). Write the numbers here with the date, the Wi-Fi
 band (2.4 / 5 GHz) and the scene.
+
+## 2026-11-27 — H.264 encoders for Windows (measured on the Mac)
+
+Encode time per 960×540 picture (60 pictures, noisy moving image, PyAV 19.0.2, M-series Mac):
+
+| Encoder | median | p95 | nudges |
+|---|---|---|---|
+| `h264_videotoolbox` (macOS hardware) | 5.8 ms | 7.2 ms | ~2 per picture |
+| `libx264` ultrafast + zerolatency (CPU fallback, used on Windows without a usable GPU encoder) | 0.7 ms | 1.0 ms | 0 |
+
+x264 hands each picture back at once (no nudge needed). NVENC / AMF / Quick Sync on Windows
+are not measured yet (no Windows PC available).

@@ -9,6 +9,8 @@ from ..net.usb_bridge import describe as describe_usb
 
 _previews = None        # bpy.utils.previews collection holding the QR code icon
 _qr_url = None          # link currently drawn in that icon
+_ENCODER_LABELS = {"h264_videotoolbox": "VideoToolbox", "h264_nvenc": "NVIDIA", "h264_amf": "AMD",
+                   "h264_qsv": "Intel", "libx264": "CPU"}
 
 ADDON_ID = __package__.rsplit(".", 1)[0]
 
@@ -176,7 +178,7 @@ class IPHONE_VCAM_PT_main(bpy.types.Panel):
         else:
             layout.operator(IPHONE_VCAM_OT_stop.bl_idname, icon="PAUSE")
             box = layout.box()
-            box.label(text=f"Mac IP: {rt.local_ip}", icon="WORLD")
+            box.label(text=f"This computer: {rt.local_ip}", icon="WORLD")
             box.label(text=f"Ports: control {rt.control_port}, pose {rt.pose_rx.port}")
             if rt.usb is not None:
                 box.label(text=describe_usb(rt.usb.state),
@@ -211,6 +213,8 @@ class IPHONE_VCAM_PT_main(bpy.types.Panel):
                 box.label(text=f"Video: {rt.stream['w']}x{rt.stream['h']} · {st['video_fps']:.0f} fps "
                                f"· {v.viewer_count} viewer(s)", icon="CAMERA_DATA")
                 codec = v.codec_for(rt.client["ip"]).upper() if rt.client else "JPEG"
+                if codec == "H264" and v.stats.get("h264", {}).get("encoder"):
+                    codec = f"H264 ({_ENCODER_LABELS.get(v.stats['h264']['encoder'], v.stats['h264']['encoder'])})"
                 box.label(text=f"{codec} · {st['video_mbps']:.1f} Mbit/s · render {st['render_ms']:.1f} ms "
                                f"· encode {v.stats['encode_ms']:.1f} ms · send {v.stats['send_ms']:.1f} ms")
             if v.h264_error:

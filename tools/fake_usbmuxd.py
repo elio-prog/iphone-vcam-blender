@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Fake usbmuxd for tests: a unix socket speaking the usbmuxd plist protocol.
+"""Fake usbmuxd for tests: a unix socket (macOS style) or a TCP port on 127.0.0.1
+(Windows style, pass a (host, port) tuple / --tcp PORT) speaking the usbmuxd plist protocol.
 
 "Connect" to a device port is relayed to a local TCP port (port_map), so a fake
 iPhone (or vcam-probe in USB mode) running on this Mac can stand in for the
@@ -64,11 +65,21 @@ class FakeUsbmuxd:
         self._stop = threading.Event()
         self._sockets = []
 
+    @property
+    def is_tcp(self):
+        return isinstance(self.path, (tuple, list))
+
     def start(self):
-        if os.path.exists(self.path):
-            os.unlink(self.path)
-        self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self._server.bind(self.path)
+        if self.is_tcp:
+            self._server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self._server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self._server.bind(tuple(self.path))
+            self.path = self._server.getsockname()   # port 0 -> the real port
+        else:
+            if os.path.exists(self.path):
+                os.unlink(self.path)
+            self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self._server.bind(self.path)
         self._server.listen(16)
         self._server.settimeout(0.2)
         threading.Thread(target=self._accept_loop, daemon=True).start()
@@ -84,7 +95,7 @@ class FakeUsbmuxd:
             except OSError:
                 pass
             s.close()
-        if os.path.exists(self.path):
+        if not self.is_tcp and os.path.exists(self.path):
             os.unlink(self.path)
 
     def _accept_loop(self):
@@ -143,13 +154,15 @@ class FakeUsbmuxd:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--socket", required=True)
+    where = ap.add_mutually_exclusive_group(required=True)
+    where.add_argument("--socket", help="unix socket path (macOS style)")
+    where.add_argument("--tcp", type=int, help="TCP port on 127.0.0.1 (Windows style, real one is 27015)")
     ap.add_argument("--map", nargs="+", default=["9200:9200", "9201:9201", "9202:9202"],
                     help="device_port:local_port pairs")
     args = ap.parse_args(argv)
     mapping = {int(a): int(b) for a, b in (m.split(":") for m in args.map)}
-    FakeUsbmuxd(args.socket, mapping).start()
-    print(f"[fake_usbmuxd] listening on {args.socket}, map {mapping}", flush=True)
+    fake = FakeUsbmuxd(args.socket or ("127.0.0.1", args.tcp), mapping).start()
+    print(f"[fake_usbmuxd] listening on {fake.path}, map {mapping}", flush=True)
     try:
         while True:
             time.sleep(1)

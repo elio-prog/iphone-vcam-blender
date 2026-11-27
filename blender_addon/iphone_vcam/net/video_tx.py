@@ -17,6 +17,7 @@ import threading
 import time
 
 from . import protocol as proto
+from . import netinfo
 from .slot import LatestSlot
 
 
@@ -147,7 +148,7 @@ class VideoServer:
     def start(self):
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            netinfo.allow_quick_rebind(sock)
             sock.bind((self.host, self.requested_port))
             sock.listen(4)
             sock.settimeout(0.2)
@@ -344,7 +345,8 @@ class VideoServer:
         self._sent(payload, t0)
         if key:
             self.stats["keyframes"] += 1
-        self.stats["h264"] = dict(getattr(enc, "timings", {}), nudges=getattr(enc, "nudges", 0))
+        self.stats["h264"] = dict(getattr(enc, "timings", {}), nudges=getattr(enc, "nudges", 0),
+                                  encoder=getattr(enc, "name", None) or "h264")
         packet = proto.encode_video_frame(proto.CODEC_H264, self._next_id(), pose_seq, render_time_ns,
                                           enc.w, enc.h, payload)
         for v in viewers:

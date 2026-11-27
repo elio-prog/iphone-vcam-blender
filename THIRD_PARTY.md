@@ -13,8 +13,8 @@ the files it went into. Only MIT, Apache-2.0 or GPL code may be copied.
 
 | Package | Version | Licence | Where |
 |---|---|---|---|
-| simplejpeg — https://github.com/jfolz/simplejpeg | 1.10.1 (macOS arm64 wheels, cp311 + cp313) | MIT; bundles libjpeg-turbo (IJG + BSD-3-Clause + zlib) — full texts inside each wheel's `LICENSE` | `blender_addon/iphone_vcam/wheels/` |
-| PyAV — https://github.com/PyAV-Org/PyAV | 19.0.2 (macOS arm64 wheel, abi3 cp312+, i.e. Blender 5.1+) | BSD-3-Clause; bundles FFmpeg 9.0.2 (libavcodec reports LGPL-3.0-or-later) and codec libraries including x264 / x265 (GPL-2.0-or-later), dav1d, libvpx, opus, libwebp, SVT-AV1, vmaf. All compatible with the add-on's GPL-3.0-or-later. Only `h264_videotoolbox` (Apple's hardware encoder) is used. Texts inside the wheel (`*.dist-info/licenses/`) | `blender_addon/iphone_vcam/wheels/` |
+| simplejpeg — https://github.com/jfolz/simplejpeg | 1.10.1 (macOS arm64 and Windows x64 wheels, cp311 + cp313) | MIT; bundles libjpeg-turbo (IJG + BSD-3-Clause + zlib) — full texts inside each wheel's `LICENSE` | `blender_addon/iphone_vcam/wheels/` |
+| PyAV — https://github.com/PyAV-Org/PyAV | 19.0.2 (macOS arm64 and Windows x64 wheels, abi3 cp312+, i.e. Blender 5.1+) | BSD-3-Clause; bundles FFmpeg 9.0.2 (libavcodec reports LGPL-3.0-or-later) and codec libraries including x264 / x265 (GPL-2.0-or-later), dav1d, libvpx, opus, libwebp, SVT-AV1, vmaf. All compatible with the add-on's GPL-3.0-or-later. Used H.264 encoders: `h264_videotoolbox` (macOS), `h264_nvenc` / `h264_amf` / `h264_qsv` (Windows GPUs), `libx264` (CPU fallback, GPL-2.0-or-later). Texts inside the wheel (`*.dist-info/licenses/`) | `blender_addon/iphone_vcam/wheels/` |
 
 ## Algorithms implemented from publications
 

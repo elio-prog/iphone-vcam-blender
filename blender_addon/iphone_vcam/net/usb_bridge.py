@@ -20,7 +20,7 @@ from . import usbmux
 
 
 class UsbBridge:
-    def __init__(self, control_port, pose_port, video_port, socket_path=usbmux.SOCKET_PATH, poll=1.0):
+    def __init__(self, control_port, pose_port, video_port, socket_path=None, poll=1.0):
         self.control_port = control_port
         self.pose_port = pose_port
         self.video_port = video_port
@@ -159,7 +159,7 @@ def describe(state):
     """Panel text for a bridge state."""
     return {
         "starting": "USB: starting…",
-        "no_usbmuxd": "USB: unavailable (usbmuxd not found)",
+        "no_usbmuxd": "USB: unavailable (usbmuxd not found; on Windows install Apple Devices or iTunes)",
         "no_device": "USB: no iPhone plugged in",
         "waiting_app": "USB: iPhone plugged in, open the VCam app",
         "connected": "USB: connected by cable",
